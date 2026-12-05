@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Plate Boss</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--gold:#e8b84a;--bg:#0b0b0b;--card:#161616;--line:#2b2b2b;--txt:#f2f2f2;--mut:#8d8d8d;
+--common:#9aa0a6;--rare:#3b82f6;--epic:#a855f7;--mythic:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:90px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;letter-spacing:2px;color:var(--gold)}
+.bal{border:1px solid var(--line);border-radius:12px;padding:6px 12px;color:var(--gold);font-weight:700}
+main{padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.plate{display:flex;background:#fff;color:#000;border:3px solid #000;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #d9a93c;margin:14px 0}
+.plate .num{flex:1;text-align:center;font:800 clamp(30px,10vw,52px)/1.3 "DejaVu Sans",Arial,sans-serif;white-space:nowrap}
+.plate .reg{width:26%;border-left:3px solid #000;text-align:center;font-weight:800;font-size:clamp(24px,8vw,40px);line-height:1.1;padding-top:6px}
+.plate .reg small{display:block;font-size:14px}
+.tag{font-weight:700}.common{color:var(--common)}.rare{color:var(--rare)}.epic{color:var(--epic)}.mythic{color:var(--mythic)}
+.row{display:flex;gap:10px}
+button{font:inherit;border:0;border-radius:14px;padding:14px;font-weight:700;color:#111;background:var(--gold);width:100%}
+button.sec{background:#222;color:var(--txt);border:1px solid var(--line)}
+button:disabled{opacity:.45}
+input{width:100%;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px;font:inherit;margin:8px 0}
+.mut{color:var(--mut);font-size:14px}.c{text-align:center}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item button{width:auto;padding:10px 14px;white-space:nowrap}
+nav{position:fixed;left:12px;right:12px;bottom:12px;display:flex;background:#161616ee;border:1px solid var(--line);border-radius:22px;padding:6px;backdrop-filter:blur(8px)}
+nav div{flex:1;text-align:center;padding:10px 0;border-radius:16px;color:var(--mut);font-size:14px}
+nav div.on{background:#262218;color:var(--gold)}
+.mini{display:grid;grid-template-columns:1fr;gap:6px}.mini .plate{margin:4px 0;transform:scale(.92)}
+</style></head><body>
+<header><div class="logo">PLATE BOSS</div><div class="bal" id="bal">0 L</div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const tg=Telegram.WebApp;tg.ready();tg.expand();
+let S=null,tab='spin',inv=[],busy=false,timer=null;
+const RU={common:'Обычный',rare:'Редкий',epic:'Эпический',mythic:'Мифический'};
+const ERR={no_spins:'Нет прокруток. Подожди обновления или купи лавры.',bad_nick:'Ник: 4–10 символов, A–Z, 0–9, максимум один «_», не только цифры.',
+taken:'Этот ник уже занят.',same:'Это твой текущий ник.',no_laurels:'Не хватает лавров.',already:'Бонус уже получен сегодня.',auth:'Открой игру через Telegram.'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function call(p,d={}){
+  const r=await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...d})});
+  const j=await r.json();
+  if(j.error){tg.showAlert(ERR[j.error]||'Ошибка: '+j.error);return null}
+  return j;
+}
+const plateHTML=p=>`<div class="plate"><div class="num">${p.plate[0]} ${p.plate.slice(1,4)} ${p.plate.slice(4)}</div><div class="reg">${p.region}<small>RUS</small></div></div>`;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const days=s=>Math.ceil(s/86400);
+function fake(){const L='АВЕКМНОРСТУХ',l=()=>L[Math.random()*L.length|0];return{plate:l()+String(Math.random()*1000|0).padStart(3,'0')+l()+l(),region:['77','99','197','78','50'][Math.random()*5|0]}}
+
+function nav(){
+  nav_.innerHTML=[['spin','🎰 Крутить'],['inv','📦 Склад'],['shop','⭐ Магазин']]
+   .map(([k,t])=>`<div class="${tab===k?'on':''}" onclick="go('${k}')">${t}</div>`).join('');
+}
+const nav_=document.getElementById('nav'),app=document.getElementById('app');
+async function go(t){tab=t;if(t==='inv'){const r=await call('inventory');if(r)inv=r.items}render()}
+
+function render(){
+  if(!S)return;nav();
+  document.getElementById('bal').textContent=S.laurels+' L';
+  if(tab==='spin')spinView();else if(tab==='inv')invView();else shopView();
+}
+function spinView(){
+  let h='';
+  if(!S.nick)h+=`<div class="card"><b>Выбери ник</b><div class="mut">4–10 символов, A–Z, 0–9 и один «_»</div>
+  <input id="nick" maxlength="10" placeholder="Например: Boss_77"><button onclick="saveNick()">Сохранить</button></div>`;
+  const c=S.current;
+  h+=`<div class="card"><div class="mut">${c?'Твой номер':'В поисках того самого'}</div>
+  <div id="plateBox">${c?plateHTML(c):'<div class="c mut" style="padding:40px 0">Жми «Крутить»</div>'}</div>
+  <div class="tag ${c?c.rarity:''}">${c?RU[c.rarity]:''}</div>
+  <div class="row" style="margin-top:12px"><button class="sec" id="keep" ${c?'':'disabled'} onclick="keepIt()">На склад</button>
+  <button id="spinBtn" onclick="doSpin()">Крутить</button></div>
+  <div class="c mut" style="margin-top:12px">Бесплатных: <b>${S.left} / ${S.limit}</b> · Лавры: <b>${S.laurels}</b></div>
+  <div class="c mut" id="timer">${S.reset?'Обновление через '+fmt(S.reset):''}</div>
+  <div class="c mut" style="font-size:12px">При новой прокрутке текущий номер будет заменён.</div></div>`;
+  if(S.can_claim)h+=`<div class="card"><b>Серия дней: ${S.streak}</b><div class="mut">Заходи каждый день за бонусом. 7-й день +19, 30-й +60.</div>
+  <button style="margin-top:10px" onclick="claim()">🎁 Забрать бонус</button></div>`;
+  app.innerHTML=h;
+}
+function invView(){
+  app.innerHTML=`<div class="card"><b>Склад</b> <span class="mut">(${inv.length})</span>`+
+  (inv.length?`<div class="mini">`+inv.map(p=>plateHTML(p)+`<div class="tag ${p.rarity}" style="margin-bottom:8px">${RU[p.rarity]}</div>`).join('')+`</div>`:'<div class="mut" style="padding:20px 0">Пока пусто. Крути и сохраняй номера.</div>')+`</div>`;
+}
+function shopView(){
+  const st=S.vip?`VIP активен ещё ${days(S.vip_left)} дн.`:'VIP не активен';
+  const lk=S.luck_left?` · Буст удачи: ${Math.ceil(S.luck_left/60)} мин`:'';
+  app.innerHTML=`<div class="card"><b>Магазин за Stars</b><div class="mut">${st}${lk}</div>`+
+  S.products.map(p=>`<div class="item"><div><b>${esc(p.title)}</b><div class="mut">${esc(p.desc)}</div></div>
+  <button onclick="buy('${p.key}')">⭐ ${p.stars}</button></div>`).join('')+`</div>
+  <div class="card"><b>Смена ника</b><div class="mut">Сейчас: ${S.nick?esc(S.nick):'не выбран'}. ${S.nick_cost?`Смена стоит ${S.nick_cost} лавров.`:'Первый выбор бесплатный.'}</div>
+  <input id="nick" maxlength="10" placeholder="Новый ник"><button class="sec" onclick="saveNick()">Сменить</button></div>`;
+}
+async function doSpin(){
+  if(busy)return;busy=true;spinBtn.disabled=true;
+  const box=document.getElementById('plateBox');
+  const iv=setInterval(()=>box.innerHTML=plateHTML(fake()),70);
+  const [r]=await Promise.all([call('spin'),new Promise(r=>setTimeout(r,900))]);
+  clearInterval(iv);busy=false;
+  if(r){S=r;tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(r.current.rarity==='common'?'light':'heavy')}
+  render();
+}
+async function keepIt(){const r=await call('keep');if(r){S=r;render()}}
+async function claim(){const r=await call('claim');if(r){S=r;render()}}
+async function saveNick(){const r=await call('nick',{nick:document.getElementById('nick').value});if(r){S=r;render()}}
+async function buy(k){
+  const r=await call('invoice',{product:k});if(!r)return;
+  tg.openInvoice(r.link,async st=>{if(st==='paid'){setTimeout(async()=>{const m=await call('me');if(m){S=m;render()}},800)}});
+}
+setInterval(()=>{if(S&&S.reset>0){S.reset--;const t=document.getElementById('timer');if(t)t.textContent='Обновление через '+fmt(S.reset);
+  if(S.reset===0)call('me').then(m=>{if(m){S=m;render()}})}},1000);
+call('me').then(m=>{if(m){S=m;render()}});
+</script></body></html>
