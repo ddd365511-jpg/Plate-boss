@@ -5,113 +5,156 @@
 <title>Plate Boss</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--gold:#e8b84a;--bg:#0b0b0b;--card:#161616;--line:#2b2b2b;--txt:#f2f2f2;--mut:#8d8d8d;
+:root{--gold:#e8b84a;--gold2:#f6dd8f;--bg:#080808;--card:#141414;--line:#2a2a2a;--txt:#f4f1e8;--mut:#8a8578;
 --common:#9aa0a6;--rare:#3b82f6;--epic:#a855f7;--mythic:#ef4444}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:90px}
+body{margin:0;color:var(--txt);font:16px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:100px;
+background:radial-gradient(120% 55% at 50% 0,#241b0a 0,#080808 62%) fixed,#080808}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
-.logo{font-weight:800;letter-spacing:2px;color:var(--gold)}
-.bal{border:1px solid var(--line);border-radius:12px;padding:6px 12px;color:var(--gold);font-weight:700}
+.logo{font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,var(--gold2),var(--gold),#b8821f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bal{display:flex;gap:6px;align-items:center;border:1px solid #3a2f14;background:#1a150a;border-radius:20px;padding:5px 12px;font-weight:800;color:var(--gold)}
+.coin{display:inline-flex;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),#a9751c);color:#2a1c05;font-size:12px;align-items:center;justify-content:center;font-weight:900}
+.vip{font-size:11px;font-weight:800;color:#2a1c05;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:8px;padding:2px 7px;margin-left:8px}
 main{padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-.plate{display:flex;background:#fff;color:#000;border:3px solid #000;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #d9a93c;margin:14px 0}
+.card{background:linear-gradient(180deg,#171717,#101010);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 8px 30px #0008}
+.stage{position:relative;border-radius:20px;padding:6px 10px 12px;margin-bottom:4px;transition:box-shadow .4s,background .4s;background:radial-gradient(70% 90% at 50% 40%,#1c1c1c,#0d0d0d)}
+.stage.rare{--glow:var(--rare)}.stage.epic{--glow:var(--epic)}.stage.mythic{--glow:var(--mythic)}
+.stage.rare,.stage.epic,.stage.mythic{box-shadow:0 0 0 1px var(--glow),0 0 40px -6px var(--glow);background:radial-gradient(70% 90% at 50% 40%,color-mix(in srgb,var(--glow) 22%,#101010),#0d0d0d)}
+.plate{position:relative;overflow:hidden;display:flex;background:linear-gradient(#fff,#dcdcdc);color:#000;border:3px solid #000;border-radius:12px;box-shadow:0 0 0 3px #d9a93c,0 10px 24px #000a;margin:14px 0}
 .plate .num{flex:1;text-align:center;font:800 clamp(30px,10vw,52px)/1.3 "DejaVu Sans",Arial,sans-serif;white-space:nowrap}
 .plate .reg{width:26%;border-left:3px solid #000;text-align:center;font-weight:800;font-size:clamp(24px,8vw,40px);line-height:1.1;padding-top:6px}
 .plate .reg small{display:block;font-size:14px}
-.tag{font-weight:700}.common{color:var(--common)}.rare{color:var(--rare)}.epic{color:var(--epic)}.mythic{color:var(--mythic)}
+.ghost{opacity:.28;filter:grayscale(1)}
+.spinning .plate{filter:blur(1.4px);transform:scale(.98)}
+.reveal .plate{animation:pop .55s cubic-bezier(.2,1.5,.4,1)}
+.reveal .plate::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#fffa,transparent);transform:skewX(-20deg);animation:shine .9s .15s}
+@keyframes pop{0%{transform:scale(.6) rotate(-4deg);opacity:.2}100%{transform:none;opacity:1}}
+@keyframes shine{to{left:130%}}
+.cf{position:absolute;left:50%;top:45%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cf 1.3s ease-out forwards}
+@keyframes cf{0%{transform:translate(0,0)}40%{transform:translate(calc(var(--dx)*.7),var(--dy))}100%{transform:translate(var(--dx),260px) rotate(var(--r));opacity:0}}
+.rar{height:30px;text-align:center;font-weight:900;letter-spacing:1px;font-size:19px}
+.common{color:var(--common)}.rare{color:var(--rare)}.epic{color:var(--epic)}.mythic{color:var(--mythic)}
 .row{display:flex;gap:10px}
-button{font:inherit;border:0;border-radius:14px;padding:14px;font-weight:700;color:#111;background:var(--gold);width:100%}
-button.sec{background:#222;color:var(--txt);border:1px solid var(--line)}
-button:disabled{opacity:.45}
-input{width:100%;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px;font:inherit;margin:8px 0}
+button{font:inherit;border:0;border-radius:16px;padding:15px;font-weight:800;color:#2a1c05;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#c4912d);width:100%;box-shadow:0 4px 14px #e8b84a33}
+button:active{transform:scale(.98)}
+button.sec{background:#1f1f1f;color:var(--txt);border:1px solid var(--line);box-shadow:none}
+button:disabled{opacity:.4}
+#spinBtn:not(:disabled){animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #e8b84a22,0 4px 20px #e8b84a66}}
+input{width:100%;background:#0c0c0c;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px;font:inherit;margin:8px 0}
 .mut{color:var(--mut);font-size:14px}.c{text-align:center}
+.bar{height:8px;border-radius:6px;background:#222;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#a9751c,var(--gold2));border-radius:6px;transition:width .4s}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border:0}.item button{width:auto;padding:10px 14px;white-space:nowrap}
-nav{position:fixed;left:12px;right:12px;bottom:12px;display:flex;background:#161616ee;border:1px solid var(--line);border-radius:22px;padding:6px;backdrop-filter:blur(8px)}
-nav div{flex:1;text-align:center;padding:10px 0;border-radius:16px;color:var(--mut);font-size:14px}
-nav div.on{background:#262218;color:var(--gold)}
-.mini{display:grid;grid-template-columns:1fr;gap:6px}.mini .plate{margin:4px 0;transform:scale(.92)}
+.ic{font-size:26px;margin-right:10px}.item>div{display:flex;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.chip{border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:700;font-size:13px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;background:#141414ee;border:1px solid var(--line);border-radius:24px;padding:6px;backdrop-filter:blur(10px)}
+nav div{flex:1;text-align:center;padding:10px 0;border-radius:18px;color:var(--mut);font-size:14px;font-weight:600}
+nav div.on{background:#2a210f;color:var(--gold)}
+.mini .plate{margin:4px 0;transform:scale(.94)}
 </style></head><body>
-<header><div class="logo">PLATE BOSS</div><div class="bal" id="bal">0 L</div></header>
+<header><div class="logo">👑 PLATE BOSS</div><div style="display:flex;align-items:center"><div class="bal"><span class="coin">L</span><span id="bal">0</span></div><span id="vipTag"></span></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
 const tg=Telegram.WebApp;tg.ready();tg.expand();
-let S=null,tab='spin',inv=[],busy=false,timer=null;
-const RU={common:'Обычный',rare:'Редкий',epic:'Эпический',mythic:'Мифический'};
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)),hf=tg.HapticFeedback;
+let S=null,tab='spin',inv=[],busy=false,flash=false;
+const RU={common:'Обычный',rare:'Редкий',epic:'Эпический',mythic:'Мифический'},COL={rare:'#3b82f6',epic:'#a855f7',mythic:'#ef4444'};
+const ICON={l300:'🪙',l1000:'💰',l4000:'🏆',vip30:'👑',luck1:'🍀'};
 const ERR={no_spins:'Нет прокруток. Подожди обновления или купи лавры.',bad_nick:'Ник: 4–10 символов, A–Z, 0–9, максимум один «_», не только цифры.',
 taken:'Этот ник уже занят.',same:'Это твой текущий ник.',no_laurels:'Не хватает лавров.',already:'Бонус уже получен сегодня.',auth:'Открой игру через Telegram.'};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function call(p,d={}){
-  const r=await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...d})});
-  const j=await r.json();
-  if(j.error){tg.showAlert(ERR[j.error]||'Ошибка: '+j.error);return null}
-  return j;
+  try{
+    const r=await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...d})});
+    const j=await r.json();
+    if(j.error){tg.showAlert(ERR[j.error]||'Ошибка: '+j.error);return null}
+    return j;
+  }catch(e){tg.showAlert('Нет связи с сервером');return null}
 }
 const plateHTML=p=>`<div class="plate"><div class="num">${p.plate[0]} ${p.plate.slice(1,4)} ${p.plate.slice(4)}</div><div class="reg">${p.region}<small>RUS</small></div></div>`;
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 const days=s=>Math.ceil(s/86400);
-function fake(){const L='АВЕКМНОРСТУХ',l=()=>L[Math.random()*L.length|0];return{plate:l()+String(Math.random()*1000|0).padStart(3,'0')+l()+l(),region:['77','99','197','78','50'][Math.random()*5|0]}}
+function fake(){const L='АВЕКМНОРСТУХ',l=()=>L[Math.random()*L.length|0];return{plate:l()+String(Math.random()*1000|0).padStart(3,'0')+l()+l(),region:['77','99','197','78','50','150','777'][Math.random()*7|0]}}
 
-function nav(){
-  nav_.innerHTML=[['spin','🎰 Крутить'],['inv','📦 Склад'],['shop','⭐ Магазин']]
+function renderNav(){
+  $('nav').innerHTML=[['spin','🎰 Крутить'],['inv','📦 Склад'],['shop','⭐ Магазин']]
    .map(([k,t])=>`<div class="${tab===k?'on':''}" onclick="go('${k}')">${t}</div>`).join('');
 }
-const nav_=document.getElementById('nav'),app=document.getElementById('app');
-async function go(t){tab=t;if(t==='inv'){const r=await call('inventory');if(r)inv=r.items}render()}
-
+async function go(t){if(busy)return;tab=t;if(t==='inv'){const r=await call('inventory');if(r)inv=r.items}render()}
 function render(){
-  if(!S)return;nav();
-  document.getElementById('bal').textContent=S.laurels+' L';
+  if(!S)return;renderNav();
+  $('bal').textContent=S.laurels;$('vipTag').innerHTML=S.vip?'<span class="vip">VIP</span>':'';
   if(tab==='spin')spinView();else if(tab==='inv')invView();else shopView();
 }
 function spinView(){
   let h='';
   if(!S.nick)h+=`<div class="card"><b>Выбери ник</b><div class="mut">4–10 символов, A–Z, 0–9 и один «_»</div>
   <input id="nick" maxlength="10" placeholder="Например: Boss_77"><button onclick="saveNick()">Сохранить</button></div>`;
-  const c=S.current;
+  const c=S.current,cls=c?c.rarity:'',rv=flash?' reveal':'';flash=false;
   h+=`<div class="card"><div class="mut">${c?'Твой номер':'В поисках того самого'}</div>
-  <div id="plateBox">${c?plateHTML(c):'<div class="c mut" style="padding:40px 0">Жми «Крутить»</div>'}</div>
-  <div class="tag ${c?c.rarity:''}">${c?RU[c.rarity]:''}</div>
-  <div class="row" style="margin-top:12px"><button class="sec" id="keep" ${c?'':'disabled'} onclick="keepIt()">На склад</button>
-  <button id="spinBtn" onclick="doSpin()">Крутить</button></div>
-  <div class="c mut" style="margin-top:12px">Бесплатных: <b>${S.left} / ${S.limit}</b> · Лавры: <b>${S.laurels}</b></div>
+  <div class="stage ${cls}${rv}" id="stage"><div id="plateBox">${c?plateHTML(c):'<div class="ghost">'+plateHTML({plate:'А000АА',region:'77'})+'</div>'}</div></div>
+  <div class="rar ${cls}" id="rar">${c?RU[c.rarity]:''}</div>
+  <div class="row"><button class="sec" id="keep" ${c?'':'disabled'} onclick="keepIt()">📦 На склад</button>
+  <button id="spinBtn" onclick="doSpin()">🎰 Крутить</button></div>
+  <div class="bar"><i style="width:${S.limit?S.left/S.limit*100:0}%"></i></div>
+  <div class="c mut">Бесплатных: <b>${S.left} / ${S.limit}</b> · Лавры: <b>${S.laurels}</b></div>
   <div class="c mut" id="timer">${S.reset?'Обновление через '+fmt(S.reset):''}</div>
-  <div class="c mut" style="font-size:12px">При новой прокрутке текущий номер будет заменён.</div></div>`;
-  if(S.can_claim)h+=`<div class="card"><b>Серия дней: ${S.streak}</b><div class="mut">Заходи каждый день за бонусом. 7-й день +19, 30-й +60.</div>
+  <div class="c mut" style="font-size:12px;margin-top:4px">При новой прокрутке текущий номер будет заменён.</div></div>`;
+  if(S.can_claim)h+=`<div class="card"><b>🔥 Серия дней: ${S.streak}</b><div class="mut">Заходи каждый день за бонусом. 7-й день +19, 30-й +60.</div>
   <button style="margin-top:10px" onclick="claim()">🎁 Забрать бонус</button></div>`;
-  app.innerHTML=h;
+  $('app').innerHTML=h;
 }
 function invView(){
-  app.innerHTML=`<div class="card"><b>Склад</b> <span class="mut">(${inv.length})</span>`+
-  (inv.length?`<div class="mini">`+inv.map(p=>plateHTML(p)+`<div class="tag ${p.rarity}" style="margin-bottom:8px">${RU[p.rarity]}</div>`).join('')+`</div>`:'<div class="mut" style="padding:20px 0">Пока пусто. Крути и сохраняй номера.</div>')+`</div>`;
+  const cnt={};inv.forEach(p=>cnt[p.rarity]=(cnt[p.rarity]||0)+1);
+  $('app').innerHTML=`<div class="card"><b>Склад</b> <span class="mut">(${inv.length})</span>
+  <div class="chips">${Object.keys(RU).filter(k=>cnt[k]).map(k=>`<span class="chip ${k}">${RU[k]}: ${cnt[k]}</span>`).join('')}</div>`+
+  (inv.length?`<div class="mini">`+inv.map(p=>plateHTML(p)+`<div class="${p.rarity}" style="font-weight:800;margin-bottom:8px">${RU[p.rarity]}</div>`).join('')+`</div>`:'<div class="mut" style="padding:20px 0">Пока пусто. Крути и сохраняй номера.</div>')+`</div>`;
 }
 function shopView(){
   const st=S.vip?`VIP активен ещё ${days(S.vip_left)} дн.`:'VIP не активен';
   const lk=S.luck_left?` · Буст удачи: ${Math.ceil(S.luck_left/60)} мин`:'';
-  app.innerHTML=`<div class="card"><b>Магазин за Stars</b><div class="mut">${st}${lk}</div>`+
-  S.products.map(p=>`<div class="item"><div><b>${esc(p.title)}</b><div class="mut">${esc(p.desc)}</div></div>
+  $('app').innerHTML=`<div class="card"><b>⭐ Магазин за Stars</b><div class="mut">${st}${lk}</div>`+
+  S.products.map(p=>`<div class="item"><div><span class="ic">${ICON[p.key]||'⭐'}</span><div><b>${esc(p.title)}</b><div class="mut">${esc(p.desc)}</div></div></div>
   <button onclick="buy('${p.key}')">⭐ ${p.stars}</button></div>`).join('')+`</div>
   <div class="card"><b>Смена ника</b><div class="mut">Сейчас: ${S.nick?esc(S.nick):'не выбран'}. ${S.nick_cost?`Смена стоит ${S.nick_cost} лавров.`:'Первый выбор бесплатный.'}</div>
   <input id="nick" maxlength="10" placeholder="Новый ник"><button class="sec" onclick="saveNick()">Сменить</button></div>`;
 }
+function burst(color){
+  const st=$('stage');if(!st)return;
+  for(let i=0;i<30;i++){const s=document.createElement('i');s.className='cf';
+    s.style.cssText=`--dx:${(Math.random()-.5)*300}px;--dy:${-60-Math.random()*150}px;--r:${Math.random()*720}deg;background:${i%3?color:'#e8b84a'}`;
+    st.appendChild(s);setTimeout(()=>s.remove(),1400)}
+}
 async function doSpin(){
-  if(busy)return;busy=true;spinBtn.disabled=true;
-  const box=document.getElementById('plateBox');
-  const iv=setInterval(()=>box.innerHTML=plateHTML(fake()),70);
-  const [r]=await Promise.all([call('spin'),new Promise(r=>setTimeout(r,900))]);
-  clearInterval(iv);busy=false;
-  if(r){S=r;tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(r.current.rarity==='common'?'light':'heavy')}
+  if(busy||!S)return;busy=true;
+  $('spinBtn').disabled=true;$('keep').disabled=true;$('rar').textContent='';
+  const box=$('plateBox'),stage=$('stage');stage.className='stage';stage.classList.add('spinning');
+  let res=null,done=false;call('spin').then(r=>{res=r;done=true});
+  const t0=Date.now();let delay=45;
+  while(!done||Date.now()-t0<1500){
+    box.innerHTML=plateHTML(fake());hf&&hf.selectionChanged();
+    await sleep(delay);delay=Math.min(delay+7,150);
+  }
+  busy=false;
+  if(res){S=res;flash=true}
   render();
+  if(res&&res.current){
+    const r=res.current.rarity;
+    if(hf)r==='common'?hf.impactOccurred('light'):r==='rare'?hf.impactOccurred('heavy'):hf.notificationOccurred('success');
+    if(r!=='common')burst(COL[r]);
+  }
 }
 async function keepIt(){const r=await call('keep');if(r){S=r;render()}}
 async function claim(){const r=await call('claim');if(r){S=r;render()}}
-async function saveNick(){const r=await call('nick',{nick:document.getElementById('nick').value});if(r){S=r;render()}}
+async function saveNick(){const r=await call('nick',{nick:$('nick').value});if(r){S=r;render()}}
 async function buy(k){
   const r=await call('invoice',{product:k});if(!r)return;
-  tg.openInvoice(r.link,async st=>{if(st==='paid'){setTimeout(async()=>{const m=await call('me');if(m){S=m;render()}},800)}});
+  tg.openInvoice(r.link,st=>{if(st==='paid')setTimeout(async()=>{const m=await call('me');if(m){S=m;render()}},800)});
 }
-setInterval(()=>{if(S&&S.reset>0){S.reset--;const t=document.getElementById('timer');if(t)t.textContent='Обновление через '+fmt(S.reset);
-  if(S.reset===0)call('me').then(m=>{if(m){S=m;render()}})}},1000);
+setInterval(()=>{if(S&&S.reset>0&&!busy){S.reset--;const t=$('timer');if(t)t.textContent='Обновление через '+fmt(S.reset);
+  if(S.reset===0)call('me').then(m=>{if(m&&!busy){S=m;render()}})}},1000);
 call('me').then(m=>{if(m){S=m;render()}});
 </script></body></html>
